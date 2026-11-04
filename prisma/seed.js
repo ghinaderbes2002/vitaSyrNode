@@ -5,7 +5,7 @@ const prisma = new PrismaClient();
 
 async function main() {
   const adminEmail = "admin@example.com"; // غيّر على حسب الحاجة
-  const adminPassword = "12345678"; // غيّر على حسب الحاجة
+  const adminPassword = "Vita-58!"; // غيّر على حسب الحاجة
   const adminFullName = "Admin User";
   const adminPhone = "0000000000";
 
@@ -31,7 +31,15 @@ async function main() {
 
     console.log(`Admin user ${adminEmail} created successfully.`);
   } else {
-    console.log(`Admin user ${adminEmail} already exists.`);
+    // تحديث كلمة السر للأدمن الموجود
+    const hashedPassword = await bcrypt.hash(adminPassword, 10);
+
+    await prisma.user.update({
+      where: { email: adminEmail },
+      data: { passwordHash: hashedPassword },
+    });
+
+    console.log(`Admin user ${adminEmail} password updated successfully.`);
   }
 }
 
