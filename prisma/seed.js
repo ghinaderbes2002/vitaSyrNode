@@ -4,20 +4,35 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main() {
-  const adminEmail = "admin@example.com"; // غيّر على حسب الحاجة
-  const adminPassword = "Vita-58!"; // غيّر على حسب الحاجة
+  const adminEmail = "admin@vitaxirpro.com"; // غيّر على حسب الحاجة
+  const oldAdminEmail = "admin@example.com"; // الإيميل القديم (بيتحوّل للجديد)
+  const adminPassword = "p@^ZnpPbNE@9BTVMqAZW"; // غيّر على حسب الحاجة
   const adminFullName = "Admin User";
   const adminPhone = "0000000000";
+
+  // تشفير الباسورد
+  const hashedPassword = await bcrypt.hash(adminPassword, 10);
 
   // تحقق إذا مستخدم ADMIN موجود
   const existingAdmin = await prisma.user.findUnique({
     where: { email: adminEmail },
   });
 
-  if (!existingAdmin) {
-    // تشفير الباسورد
-    const hashedPassword = await bcrypt.hash(adminPassword, 10);
+  // إذا في أدمن بالإيميل القديم، غيّر إيميله وكلمة السر بدل ما نعمل أدمن تاني
+  const oldAdmin = existingAdmin
+    ? null
+    : await prisma.user.findUnique({ where: { email: oldAdminEmail } });
 
+  if (oldAdmin) {
+    await prisma.user.update({
+      where: { email: oldAdminEmail },
+      data: { email: adminEmail, passwordHash: hashedPassword },
+    });
+
+    console.log(
+      `Admin user ${oldAdminEmail} renamed to ${adminEmail} and password updated.`
+    );
+  } else if (!existingAdmin) {
     await prisma.user.create({
       data: {
         email: adminEmail,
@@ -32,8 +47,6 @@ async function main() {
     console.log(`Admin user ${adminEmail} created successfully.`);
   } else {
     // تحديث كلمة السر للأدمن الموجود
-    const hashedPassword = await bcrypt.hash(adminPassword, 10);
-
     await prisma.user.update({
       where: { email: adminEmail },
       data: { passwordHash: hashedPassword },
