@@ -52,9 +52,21 @@ export const getApplicationByIdExternal = async (req, res) => {
 export const updateApplicationExternal = async (req, res) => {
   try {
     const { id } = req.params;
-    const { status, rejectionNote, rating, reviewNotes } = req.body;
+    const {
+      status, rejectionNote, rating, reviewNotes,
+      offeredJobTitle, offeredSalary, offeredStartDate, ceoNote,
+    } = req.body;
 
-    const validStatuses = ["PENDING", "INTERVIEW_READY", "ACCEPTED", "REJECTED", "HIRED"];
+    const validStatuses = [
+      "PENDING",
+      "INTERVIEW_READY",
+      "INTERVIEWED",
+      "PENDING_CEO_APPROVAL",
+      "RETURNED_TO_HR",
+      "HIRED",
+      "REJECTED",
+      "ACCEPTED",
+    ];
     if (status && !validStatuses.includes(status)) {
       return res.status(400).json({ message: "حالة غير صالحة", validStatuses });
     }
@@ -71,11 +83,23 @@ export const updateApplicationExternal = async (req, res) => {
       return res.status(400).json({ message: "درجة التقييم يجب أن تكون بين 1 و 5" });
     }
 
+    let parsedStartDate;
+    if (offeredStartDate !== undefined && offeredStartDate !== null && offeredStartDate !== "") {
+      parsedStartDate = new Date(offeredStartDate);
+      if (isNaN(parsedStartDate.getTime())) {
+        return res.status(400).json({ message: "تاريخ المباشرة غير صالح" });
+      }
+    }
+
     const updateData = {};
     if (status) updateData.status = status;
     if (rejectionNote !== undefined) updateData.rejectionNote = rejectionNote;
     if (rating !== undefined) updateData.rating = rating;
     if (reviewNotes !== undefined) updateData.reviewNotes = reviewNotes;
+    if (offeredJobTitle !== undefined) updateData.offeredJobTitle = offeredJobTitle || null;
+    if (offeredSalary !== undefined) updateData.offeredSalary = offeredSalary === null ? null : String(offeredSalary);
+    if (offeredStartDate !== undefined) updateData.offeredStartDate = parsedStartDate ?? null;
+    if (ceoNote !== undefined) updateData.ceoNote = ceoNote || null;
 
     const updated = await prisma.jobApplication.update({ where: { id }, data: updateData });
     res.json(updated);
@@ -89,16 +113,24 @@ export const updateApplicationExternal = async (req, res) => {
 
 export const getApplicationsStats = async (req, res) => {
   try {
-    const [total, pending, interviewReady, accepted, rejected, hired] = await Promise.all([
+    const [total, grouped] = await Promise.all([
       prisma.jobApplication.count(),
-      prisma.jobApplication.count({ where: { status: "PENDING" } }),
-      prisma.jobApplication.count({ where: { status: "INTERVIEW_READY" } }),
-      prisma.jobApplication.count({ where: { status: "ACCEPTED" } }),
-      prisma.jobApplication.count({ where: { status: "REJECTED" } }),
-      prisma.jobApplication.count({ where: { status: "HIRED" } }),
+      prisma.jobApplication.groupBy({ by: ["status"], _count: { _all: true } }),
     ]);
 
-    res.json({ total, pending, interviewReady, accepted, rejected, hired });
+    const count = (s) => grouped.find((g) => g.status === s)?._count._all ?? 0;
+
+    res.json({
+      total,
+      pending: count("PENDING"),
+      interviewReady: count("INTERVIEW_READY"),
+      interviewed: count("INTERVIEWED"),
+      pendingCeoApproval: count("PENDING_CEO_APPROVAL"),
+      returnedToHr: count("RETURNED_TO_HR"),
+      hired: count("HIRED"),
+      rejected: count("REJECTED"),
+      accepted: count("ACCEPTED"),
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

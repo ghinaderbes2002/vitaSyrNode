@@ -446,6 +446,13 @@ model JobApplication {
   reviewNotes       String?
   rejectionNote     String?
   rating            Int?
+
+  // الشروط المعدَّلة (بتنبعت للمدير التنفيذي)
+  offeredJobTitle   String?
+  offeredSalary     String?
+  offeredStartDate  DateTime?
+  ceoNote           String?   // ملاحظة المدير التنفيذي لما يرجّع الطلب للـHR
+
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
@@ -455,11 +462,14 @@ model JobApplication {
 }
 
 enum JobStatus {
-  PENDING
-  INTERVIEW_READY
-  ACCEPTED
-  REJECTED
-  HIRED
+  PENDING               // معلّق
+  INTERVIEW_READY       // مؤهل للمقابلة
+  INTERVIEWED           // تمت المقابلة
+  PENDING_CEO_APPROVAL  // مؤهل للتوظيف - بانتظار المدير التنفيذي
+  RETURNED_TO_HR        // مُعاد للموارد البشرية (رفضه المدير التنفيذي)
+  HIRED                 // تم التوظيف
+  REJECTED              // مرفوض
+  ACCEPTED              // قديم - محفوظ للطلبات الموجودة
 }
 
 enum AvailabilityToJoin {
