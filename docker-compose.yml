@@ -39,7 +39,7 @@ services:
     container_name: vitasyr_app
     restart: unless-stopped
     ports:
-      - "${APP_PORT:-3010}:3010"
+      - "127.0.0.1:${APP_PORT:-3010}:3010" # nginx بيوصل عبر localhost — لا تفتحه للإنترنت
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-vitasyr}?schema=public&connect_timeout=30
       NODE_ENV: ${NODE_ENV:-production}
