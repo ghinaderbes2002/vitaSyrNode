@@ -1,12 +1,20 @@
+import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
 async function main() {
-  const adminEmail = "admin@vitaxirpro.com"; // غيّر على حسب الحاجة
+  // الإيميل وكلمة السر من متغيّرات البيئة (.env) — ما تكتبهن بالكود
+  const adminEmail = process.env.ADMIN_EMAIL || "admin@vitaxirpro.com";
   const oldAdminEmail = "admin@example.com"; // الإيميل القديم (بيتحوّل للجديد)
-  const adminPassword = "p@^ZnpPbNE@9BTVMqAZW"; // غيّر على حسب الحاجة
+  const adminPassword = process.env.ADMIN_PASSWORD;
+
+  if (!adminPassword || adminPassword.length < 12) {
+    throw new Error(
+      "ADMIN_PASSWORD غير موجود أو أقصر من 12 حرف — ضيفه بملف .env"
+    );
+  }
   const adminFullName = "Admin User";
   const adminPhone = "0000000000";
 
